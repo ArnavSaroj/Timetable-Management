@@ -30,6 +30,26 @@ ACTIVE_TIME_SLOTS = [t for t in TIME_SLOTS if t != "1:00-2:00"]
 LUNCH_SLOT = "1:00-2:00"
 
 
+def ensure_schema_migrated(cursor, conn):
+    """Idempotently add rooms.room_type on existing databases without modifying existing rows."""
+    cursor.execute(
+        """
+        SELECT COUNT(*)
+        FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'rooms'
+          AND COLUMN_NAME = 'room_type'
+        """
+    )
+    has_col = cursor.fetchone()[0] > 0
+    if not has_col:
+        cursor.execute(
+            "ALTER TABLE rooms ADD COLUMN room_type VARCHAR(20) NOT NULL DEFAULT 'Room'"
+        )
+        conn.commit()
+    return True
+
+
 def _tokenize_shared_depts(shared_str):
     """Split a shared-department string into uppercase tokens."""
     if not shared_str:
@@ -120,8 +140,8 @@ def _fetch_filtered_resources(cursor, resource_kind, department="ALL"):
             "SELECT roomno, roomdes, roomdep, roomshdep, room_type FROM rooms ORDER BY roomno ASC"
         )
         for roomno, roomdes, roomdep, roomshdep, room_type in cursor.fetchall():
-            effective_type = room_type or ("Lab" if "lab" in (roomdes or "").lower() else "Room")
-            if effective_type == target_type and _dept_matches(roomdep, roomshdep, department):
+            effective_type = (room_type or "").strip() or "Room"
+            if effective_type.lower() == target_type.lower() and _dept_matches(roomdep, roomshdep, department):
                 resources.append((roomno, roomdes, roomdep, roomshdep or "", effective_type))
     return resources
 

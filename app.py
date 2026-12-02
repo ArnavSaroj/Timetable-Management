@@ -7,6 +7,7 @@ from user_helper import User
 # from api_timetable import SELECT_class,SELECT_room,SELECT_faculty
 import ast
 import os
+import threading
 import reports_helper
 
 #Creating instance of Flask
@@ -35,8 +36,37 @@ config = {
 }
 
 
+_SCHEMA_MIGRATED = False
+_MIGRATION_LOCK = threading.Lock()
+
+
+def _ensure_db_ready():
+    """Run one-time idempotent DB schema migration so existing DBs never break."""
+    global _SCHEMA_MIGRATED
+    if _SCHEMA_MIGRATED:
+        return
+    with _MIGRATION_LOCK:
+        if _SCHEMA_MIGRATED:
+            return
+        conn = None
+        try:
+            conn = mysql.connect(**config)
+            cursor = conn.cursor()
+            reports_helper.ensure_schema_migrated(cursor, conn)
+            _SCHEMA_MIGRATED = True
+        except Exception:
+            pass
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+
 @app.before_request
 def load_user():
+    _ensure_db_ready()
     g.CURR_USER = session.get("username")
     g.CURR_DEPT = session.get("department")
     
@@ -770,7 +800,7 @@ def add_room():
             roomno = request.form.get("room_no")
             roomdesc = request.form.get("room_desc")
             roomshdp = request.form.get("shared_dep")
-            room_type = request.form.get("room_type") or ("Lab" if "lab" in (roomdesc or "").lower() else "Room")
+            room_type = (request.form.get("room_type") or "").strip() or "Room"
             roomdep = CURR_BRANCH
             roomInfo = (roomno, roomdesc, roomdep, roomshdp, room_type)
             roomQuery = "INSERT INTO rooms( roomno, roomdes, roomdep, roomshdep, room_type) VALUES(%s,%s,%s,%s,%s)"
@@ -785,7 +815,11 @@ def add_room():
             error = request.args.get("error")
             if(error is None):
                 error = ""
-            room_query = "SELECT roomid, roomno, roomdes, roomdep, roomshdep, room_type FROM rooms WHERE roomdep LIKE %s OR roomshdep LIKE %s"
+            room_query = (
+                "SELECT roomid, roomno, roomdes, roomdep, roomshdep, "
+                "COALESCE(NULLIF(TRIM(room_type), ''), 'Room') "
+                "FROM rooms WHERE roomdep LIKE %s OR roomshdep LIKE %s"
+            )
             cursor.execute(room_query,(f"%{CURR_BRANCH}%",f"%{CURR_BRANCH}%"))
             rooms = cursor.fetchall()
             return render_template("add_room.html", error = error,rooms = rooms)
