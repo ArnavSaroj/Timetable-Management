@@ -1,0 +1,54 @@
+{% extends "index.html" %}
+
+{% block content %}
+<div class="report-page">
+    <div class="report-header">
+        <div>
+            <h3>Free Labs Report</h3>
+            <p class="report-subtitle">Available laboratories per day and time slot, filtered by department or whole college.</p>
+        </div>
+        {% if selected_sem %}
+            <a class="btn btn-success btn-csv" href="{{ url_for('export_report_csv', report_type='free_labs', sel_dept=selected_dept, sel_sem=selected_sem) }}">Download CSV</a>
+        {% endif %}
+    </div>
+
+    <div class="filter-card">
+        <form action="/free_labs" method="GET" class="report-filter-form">
+            <div class="filter-field">
+                <label class="form-label">Semester</label>
+                <select name="sel_sem" class="form-select">
+                    {% for year_sem, year, sem in semesters %}
+                        <option value="{{ year_sem }}" {% if year_sem == selected_sem %}selected{% endif %}>{{ year }} ({{ sem }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="form-label">Department</label>
+                <select name="sel_dept" class="form-select">
+                    <option value="ALL" {% if selected_dept == "ALL" %}selected{% endif %}>All Departments (College)</option>
+                    {% for department in department_res %}
+                        <option value="{{ department }}" {% if department == selected_dept %}selected{% endif %}>{{ department }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Apply Filter</button>
+            </div>
+        </form>
+    </div>
+
+    {% if timetable %}
+        <div class="report-card">
+            <div class="report-table-wrap" id="time-table">
+                <table class="report-table" id="time-table-shown">
+                    {{ timetable | safe }}
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="report-card">
+            <p class="mb-0 text-muted">No timetable found. Please create a semester timetable from Home first.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock content %}

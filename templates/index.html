@@ -9,9 +9,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='/css/timetable.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='/css/assign_slots.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='/css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='/css/reports.css') }}">
   </head>
   <body>
-    <nav class="navbar navbar-expand-lg bg-body-tertiary">
+    <nav class="navbar navbar-expand bg-body-tertiary">
       <div class="container-fluid">
         <a class="navbar-brand" href="/">
         </a>
@@ -32,17 +33,26 @@
             <li class="nav-item">
               <a class="nav-link" aria-current="page" href="/add_div">Add Division</a>
             </li>
+            <li class="nav-item nav-reports-dropdown">
+              <a class="nav-link" href="/custom_search">Reports &amp; Search &#9662;</a>
+              <ul class="nav-reports-menu">
+                <li><a href="/free_faculty">Free Faculty</a></li>
+                <li><a href="/free_rooms">Free Rooms</a></li>
+                <li><a href="/free_labs">Free Labs</a></li>
+                <li><a href="/all_faculty_info">Faculty Load</a></li>
+                <li><a href="/custom_search">Custom Search</a></li>
+              </ul>
+            </li>
           </ul>
         </div>
         <ul class="nav justify-content-end">
-          <div style="display: flex; justify-content: center; align-items: center;color: #007bff;">
+          <div style="display: flex; justify-content: center; align-items: center;color: #007bff; gap: 10px;">
             <li class="nav-item">
-              Welcome {{ g.CURR_USER }}  
-              {# Here We have to add the functionality of Dynamic Department #}
+              Welcome {{ g.CURR_USER }}
             </li>
             <li class="nav-item">
-              <form class="container-fluid justify-content-start" action="/logout">
-                <button class="btn btn-sm btn-outline-secondary" type="submit">Log Out</button>
+              <form class="container-fluid justify-content-start m-0" action="/logout">
+                <button class="btn btn-sm btn-outline-secondary app-logout-btn" type="submit">Log Out</button>
               </form>
             </li>
           </div>

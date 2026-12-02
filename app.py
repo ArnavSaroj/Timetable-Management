@@ -7,6 +7,7 @@ from user_helper import User
 # from api_timetable import SELECT_class,SELECT_room,SELECT_faculty
 import ast
 import os
+import reports_helper
 
 #Creating instance of Flask
 app = Flask(__name__)
@@ -769,9 +770,10 @@ def add_room():
             roomno = request.form.get("room_no")
             roomdesc = request.form.get("room_desc")
             roomshdp = request.form.get("shared_dep")
+            room_type = request.form.get("room_type") or ("Lab" if "lab" in (roomdesc or "").lower() else "Room")
             roomdep = CURR_BRANCH
-            roomInfo = ( roomno, roomdesc, roomdep, roomshdp)
-            roomQuery = "INSERT INTO rooms( roomno, roomdes, roomdep, roomshdep) VALUES(%s,%s,%s,%s)"
+            roomInfo = (roomno, roomdesc, roomdep, roomshdp, room_type)
+            roomQuery = "INSERT INTO rooms( roomno, roomdes, roomdep, roomshdep, room_type) VALUES(%s,%s,%s,%s,%s)"
             try:
                 cursor.execute( roomQuery, roomInfo)
                 conn.commit()
@@ -783,7 +785,7 @@ def add_room():
             error = request.args.get("error")
             if(error is None):
                 error = ""
-            room_query = f"SELECT * FROM rooms WHERE roomdep LIKE %s OR roomshdep LIKE %s"
+            room_query = "SELECT roomid, roomno, roomdes, roomdep, roomshdep, room_type FROM rooms WHERE roomdep LIKE %s OR roomshdep LIKE %s"
             cursor.execute(room_query,(f"%{CURR_BRANCH}%",f"%{CURR_BRANCH}%"))
             rooms = cursor.fetchall()
             return render_template("add_room.html", error = error,rooms = rooms)
@@ -1994,198 +1996,244 @@ def view_swap_api():
 
 
 
-@app.route("/free_faculty", methods=["GET","POST"])
+def _render_free_report(resource_kind, template_name, default_dept=None):
+    """Shared handler for department-wise Free Faculty, Free Rooms, and Free Labs."""
+    CURR_BRANCH = session.get("username")
+    conn = mysql.connect(**config)
+    cursor = conn.cursor()
+    try:
+        req_sem = request.values.get("sel_sem")
+        curr_year_sem, semesters = reports_helper.resolve_semester(
+            cursor, req_sem, session.get("curr_year_sem")
+        )
+        departments = reports_helper.get_departments(cursor)
+        sel_dept = request.values.get("sel_dept") or default_dept or CURR_BRANCH or "ALL"
+
+        complete_table = ""
+        if curr_year_sem:
+            complete_table, _, _ = reports_helper.build_free_grid(
+                cursor, curr_year_sem, resource_kind, sel_dept
+            )
+
+        return render_template(
+            template_name,
+            timetable=complete_table,
+            department_res=departments,
+            semesters=semesters,
+            selected_dept=sel_dept,
+            selected_sem=curr_year_sem,
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/free_faculty", methods=["GET", "POST"])
 @login_required
 def free_faculty():
-    CURR_BRANCH = session.get("username")
-    CURR_YEAR_SEM = session.get("curr_year_sem")
-    conn = mysql.connect(**config)
-    cursor = conn.cursor()
-    try:
-        if request.method == "POST":
-            department = request.form.get("sel_dept")
-            daysInDict = { "Monday" :'A' ,"Tuesday" : 'B', "Wednesday" : "C" , "Thursday": 'D', "Friday" : 'E'}
-            time_slots = ["7:00-8:00","8:00-9:00", "9:00-10:00", "10:00-11:00", "11:00-12:00","12:00-1:00", "1:00-2:00", "2:00-3:00", "3:00-4:00", "4:00-5:00", "5:00-6:00", "6:00-7:00"]
-            days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-            table_head = "<thead><tr><th>Time/Day</th>"
-            for day in days:
-                table_head = table_head + f"<th>{day}</th>"
-            table_head = table_head + "</tr></thead>"
-            table_body = "<tbody>"
-            for t in range(len(time_slots)):
-                table_body = table_body + f"<tr><td class='timeslot' style='text-align: center;'>{time_slots[t]}</td>"
-                if(time_slots[t] == "1:00-2:00"):
-                    table_body = table_body + f'<td colspan=5 style="text-align: center;" class="lunch">LUNCH BREAK</td>'
-                    continue
-                for day in days:
-                    get_free_room_query = f"SELECT facinit FROM faculty WHERE facinit NOT IN (SELECT faculty FROM {CURR_YEAR_SEM} WHERE day = %s AND time = %s and(facdep = %s or facshdep = %s))"
-                    get_free_room_para = (day,time_slots[t],department,department)
-                    cursor.execute(get_free_room_query,get_free_room_para)
-                    free_room_data = cursor.fetchall()
-                    free_rooms = ""
-                    for room_data in free_room_data:
-                        free_rooms = free_rooms + room_data[0] + ","
-                    td = f"<td colspan=1>{free_rooms}</td>"
-                    table_body = table_body + td
-                table_body = table_body + "</tr>"
-            table_body = table_body + "</tbody>"
-            complete_table = table_head + table_body
-            users_query = f"SELECT username FROM users"
-            cursor.execute(users_query)
-            users_data = cursor.fetchall()
-            return render_template("free_faculty.html",timetable = complete_table,department_res = users_data)
-        else:
-            users_query = f"SELECT username FROM users"
-            cursor.execute(users_query)
-            users_data = cursor.fetchall()
-            return render_template("free_faculty.html",department_res = users_data)
-    finally:
-        conn.close()
+    return _render_free_report("faculty", "free_faculty.html")
 
-@app.route("/free_room", methods=["GET"])
+
+@app.route("/free_room", methods=["GET", "POST"])
+@app.route("/free_rooms", methods=["GET", "POST"])
 @login_required
 def free_room():
-    CURR_BRANCH = session.get("username")
-    CURR_YEAR_SEM = session.get("curr_year_sem")
-    conn = mysql.connect(**config)
-    cursor = conn.cursor()
-    try:
-        if request.method == "GET":
-            daysInDict = { "Monday" :'A' ,"Tuesday" : 'B', "Wednesday" : "C" , "Thursday": 'D', "Friday" : 'E'}
-            time_slots = ["7:00-8:00","8:00-9:00", "9:00-10:00", "10:00-11:00", "11:00-12:00","12:00-1:00", "1:00-2:00", "2:00-3:00", "3:00-4:00", "4:00-5:00", "5:00-6:00", "6:00-7:00"]
-            days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-            table_head = "<thead><tr><th>Time/Day</th>"
-            for day in days:
-                table_head = table_head + f"<th>{day}</th>"
-            table_head = table_head + "</tr></thead>"
-            table_body = "<tbody>"
-            for t in range(len(time_slots)):
-                table_body = table_body + f"<tr><td class='timeslot' style='text-align: center;'>{time_slots[t]}</td>"
-                if(time_slots[t] == "1:00-2:00"):
-                    table_body = table_body + f'<td colspan=5 style="text-align: center;" class="lunch">LUNCH BREAK</td>'
-                    continue
-                for day in days:
-                    get_free_room_query = f"SELECT roomno FROM rooms WHERE roomno NOT IN (SELECT room FROM {CURR_YEAR_SEM} WHERE day = %s AND time = %s)"
-                    get_free_room_para = (day,time_slots[t],)
-                    cursor.execute(get_free_room_query,get_free_room_para)
-                    free_room_data = cursor.fetchall()
-                    free_rooms = ""
-                    for room_data in free_room_data:
-                        free_rooms = free_rooms + room_data[0] + ","
-                    td = f"<td colspan=1>{free_rooms}</td>"
-                    table_body = table_body + td
-                table_body = table_body + "</tr>"
-            table_body = table_body + "</tbody>"
-            complete_table = table_head + table_body
-            return render_template("free_room.html",timetable = complete_table)
-    finally:
-        conn.close()
+    return _render_free_report("room", "free_room.html")
 
-@app.route("/all_faculty_info", methods=["GET"])
+
+@app.route("/free_labs", methods=["GET", "POST"])
+@login_required
+def free_labs():
+    return _render_free_report("lab", "free_labs.html")
+
+@app.route("/all_faculty_info", methods=["GET", "POST"])
 @login_required
 def all_faculty_info():
     CURR_BRANCH = session.get("username")
-    CURR_YEAR_SEM = session.get("curr_year_sem")
     conn = mysql.connect(**config)
     cursor = conn.cursor()
-    table_head = "<thead><tr><th>Faculty Initials</th><th>Faculty Name</th><th>Faculty Load</th><th>Total Load</th></tr></thead>"
     try:
-        if request.method == "GET":
-            table_body = "<tbody>"
-            get_facinit_query = "SELECT facinit,facname FROM faculty"
-            cursor.execute(get_facinit_query)
-            facinit_data = cursor.fetchall()
-            for faculty_init in facinit_data:
-                subject_query = f"SELECT DISTINCT(subject) FROM {CURR_YEAR_SEM} WHERE faculty = %s"
-                cursor.execute(subject_query,(faculty_init[0],))
-                subject_data = cursor.fetchall()
-                total_load = 0
-                table_body = table_body + f"<tr><td>{faculty_init[0]}</td><td>{faculty_init[1]}</td><td>"
-                for subject in subject_data:
-                    sub_para = (f"%{faculty_init[0]}%",subject[0])
-                    lec_load_query = f"""SELECT 
-                                        COUNT(*) as count
-                                    FROM (
-                                        SELECT
-                                            subject, 
-                                            slot, 
-                                            day, 
-                                            time, 
-                                            faculty, 
-                                            room,  
-                                            type
-                                        FROM 
-                                            {CURR_YEAR_SEM}
-                                        WHERE faculty LIKE %s and type LIKE "%L%" and subject = %s
-                                        GROUP BY
-                                            subject, 
-                                            slot, 
-                                            day, 
-                                            time, 
-                                            faculty, 
-                                            room, 
-                                            type
-                                    ) as unique_rows;"""
-                    prac_load_query = f"""SELECT 
-                                        COUNT(*) as count
-                                    FROM (
-                                        SELECT
-                                            subject, 
-                                            slot, 
-                                            day, 
-                                            time, 
-                                            faculty, 
-                                            room, 
-                                            type
-                                        FROM 
-                                            {CURR_YEAR_SEM}
-                                        WHERE faculty LIKE %s and type LIKE "%P%" and subject = %s
-                                        GROUP BY
-                                            subject, 
-                                            slot, 
-                                            day, 
-                                            time, 
-                                            faculty, 
-                                            room,
-                                            type
-                                    ) as unique_rows;"""
-                    tut_load_query = f"""SELECT 
-                                        COUNT(*) as count
-                                    FROM (
-                                        SELECT 
-                                            subject, 
-                                            slot, 
-                                            day, 
-                                            time, 
-                                            faculty, 
-                                            room,
-                                            type
-                                        FROM 
-                                            {CURR_YEAR_SEM}
-                                        WHERE faculty LIKE %s and type LIKE "%T%" and subject = %s
-                                        GROUP BY 
-                                            subject, 
-                                            slot, 
-                                            day, 
-                                            time, 
-                                            faculty, 
-                                            room, 
-                                            type
-                                    ) as unique_rows;"""
-                    cursor.execute(lec_load_query,sub_para)
-                    lec_load = cursor.fetchall()[0][0]
-                    cursor.execute(prac_load_query,sub_para)
-                    prac_load = cursor.fetchall()[0][0]
-                    cursor.execute(tut_load_query,sub_para)
-                    tut_load = cursor.fetchall()[0][0]
-                    subject_total_load = lec_load + tut_load + prac_load
-                    total_load = total_load + subject_total_load
-                    table_body = table_body + f"{subject[0]} {subject_total_load} <br>"
-                table_body = table_body + f"</td><td>{total_load}</td></tr>"
-            table_body = table_body + "</tbody>"
-            complete_table = table_head + table_body
-            return render_template("all_faculty_info.html",timetable = complete_table)
+        req_sem = request.values.get("sel_sem")
+        curr_year_sem, semesters = reports_helper.resolve_semester(
+            cursor, req_sem, session.get("curr_year_sem")
+        )
+        departments = reports_helper.get_departments(cursor)
+        sel_dept = request.values.get("sel_dept") or CURR_BRANCH or "ALL"
+
+        complete_table = ""
+        detailed_rows = []
+        if curr_year_sem:
+            summary_rows, detailed_rows = reports_helper.get_faculty_load_data(
+                cursor, curr_year_sem, sel_dept
+            )
+            complete_table = reports_helper.build_faculty_load_table_html(summary_rows)
+
+        return render_template(
+            "all_faculty_info.html",
+            timetable=complete_table,
+            detailed_rows=detailed_rows,
+            department_res=departments,
+            semesters=semesters,
+            selected_dept=sel_dept,
+            selected_sem=curr_year_sem,
+        )
     finally:
         conn.close()
 
-            
+
+@app.route("/export/<report_type>.csv", methods=["GET"])
+@login_required
+def export_report_csv(report_type):
+    """Download department-wise reports or custom search results as CSV."""
+    CURR_BRANCH = session.get("username")
+    conn = mysql.connect(**config)
+    cursor = conn.cursor()
+    try:
+        curr_year_sem, _ = reports_helper.resolve_semester(
+            cursor, request.args.get("sel_sem"), session.get("curr_year_sem")
+        )
+        sel_dept = request.args.get("sel_dept") or CURR_BRANCH or "ALL"
+
+        if not curr_year_sem:
+            return Response("No timetable semester found.", status=404, mimetype="text/plain")
+
+        if report_type in ("free_faculty", "free_rooms", "free_labs"):
+            kind_map = {
+                "free_faculty": "faculty",
+                "free_rooms": "room",
+                "free_labs": "lab",
+            }
+            _, headers, rows = reports_helper.build_free_grid(
+                cursor, curr_year_sem, kind_map[report_type], sel_dept
+            )
+            filename = f"{report_type}_{sel_dept}_{curr_year_sem}.csv"
+
+        elif report_type == "faculty_load_summary":
+            summary_rows, _ = reports_helper.get_faculty_load_data(
+                cursor, curr_year_sem, sel_dept
+            )
+            headers = ["Sr.no", "Faculty Initial", "Faculty Name", "Department", "Subject Load", "Total Load"]
+            rows = []
+            for idx, r in enumerate(summary_rows, start=1):
+                sub_summary = "; ".join(
+                    f"{sub}: {c['L'] + c['T'] + c['P']} (L:{c['L']},T:{c['T']},P:{c['P']})"
+                    for sub, c in sorted(r["subjects"].items())
+                )
+                rows.append([idx, r["facinit"], r["facname"], r["department"], sub_summary or "0", r["total"]])
+            filename = f"faculty_load_summary_{sel_dept}_{curr_year_sem}.csv"
+
+        elif report_type == "faculty_load_detailed":
+            _, detailed_rows = reports_helper.get_faculty_load_data(
+                cursor, curr_year_sem, sel_dept
+            )
+            headers = [
+                "Sr.no",
+                "Faculty Initial",
+                "Course Name",
+                "Year",
+                "Division",
+                "Batch",
+                "Type",
+                "Hours/Week",
+            ]
+            rows = [
+                [
+                    r["sr_no"],
+                    r["facinit"],
+                    r["course_name"],
+                    r["year"],
+                    r["division"],
+                    r["batch"],
+                    r["type"],
+                    r["hours"],
+                ]
+                for r in detailed_rows
+            ]
+            filename = f"faculty_load_detailed_{sel_dept}_{curr_year_sem}.csv"
+
+        elif report_type == "custom_search":
+            res_type = request.args.get("resource_type") or "ALL"
+            day_val = request.args.get("day") or "ALL"
+            time_val = request.args.get("time_slot") or "ALL"
+            duration = request.args.get("duration") or "1"
+            q_text = request.args.get("q") or ""
+            matches = reports_helper.search_free_slots(
+                cursor,
+                curr_year_sem,
+                department=sel_dept,
+                resource_type=res_type,
+                day=day_val,
+                time_slot=time_val,
+                consecutive_hours=duration,
+                query_text=q_text,
+            )
+            headers = ["Sr.no", "Resource", "Details", "Type", "Department", "Day", "Time Slot", "Slot Code"]
+            rows = [
+                [idx, m["resource"], m["detail"], m["type"], m["department"], m["day"], m["time_range"], m["slot_codes"]]
+                for idx, m in enumerate(matches, start=1)
+            ]
+            filename = f"custom_free_search_{sel_dept}_{curr_year_sem}.csv"
+
+        else:
+            return Response("Unknown report type.", status=404, mimetype="text/plain")
+
+        csv_data = reports_helper.make_csv_bytes(headers, rows)
+        return Response(
+            csv_data,
+            mimetype="text/csv",
+            headers={"Content-Disposition": f"attachment; filename={filename}"},
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/custom_search", methods=["GET", "POST"])
+@login_required
+def custom_search():
+    """Customised search for free faculty, rooms, or labs by department or college."""
+    CURR_BRANCH = session.get("username")
+    conn = mysql.connect(**config)
+    cursor = conn.cursor()
+    try:
+        req_sem = request.values.get("sel_sem")
+        curr_year_sem, semesters = reports_helper.resolve_semester(
+            cursor, req_sem, session.get("curr_year_sem")
+        )
+        departments = reports_helper.get_departments(cursor)
+
+        sel_dept = request.values.get("sel_dept") or CURR_BRANCH or "ALL"
+        resource_type = request.values.get("resource_type") or "ALL"
+        day_val = request.values.get("day") or "ALL"
+        time_val = request.values.get("time_slot") or "ALL"
+        duration = request.values.get("duration") or "1"
+        q_text = request.values.get("q") or ""
+
+        results = []
+        if curr_year_sem:
+            results = reports_helper.search_free_slots(
+                cursor,
+                curr_year_sem,
+                department=sel_dept,
+                resource_type=resource_type,
+                day=day_val,
+                time_slot=time_val,
+                consecutive_hours=duration,
+                query_text=q_text,
+            )
+
+        return render_template(
+            "custom_search.html",
+            results=results,
+            department_res=departments,
+            semesters=semesters,
+            days=reports_helper.DAYS,
+            time_slots=reports_helper.ACTIVE_TIME_SLOTS,
+            selected_dept=sel_dept,
+            selected_sem=curr_year_sem,
+            selected_type=resource_type,
+            selected_day=day_val,
+            selected_time=time_val,
+            selected_duration=str(duration),
+            query_text=q_text,
+        )
+    finally:
+        conn.close()

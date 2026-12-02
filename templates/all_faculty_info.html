@@ -1,14 +1,96 @@
 {% extends "index.html" %}
 
 {% block content %}
-    {% if (timetable) %}
-    <div class="timetable-container" id="time-table" style="margin-top: 2%;">
-        <table class="timetable free-timetable" id="time-table-shown">
-            {{ timetable | safe }}
-        </table>
+<div class="report-page">
+    <div class="report-header">
+        <div>
+            <h3>Faculty Load Report</h3>
+            <p class="report-subtitle">Department-wise weekly teaching load summary and course/division/batch allocations.</p>
+        </div>
+        {% if selected_sem %}
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-success btn-csv" href="{{ url_for('export_report_csv', report_type='faculty_load_summary', sel_dept=selected_dept, sel_sem=selected_sem) }}">Download Summary CSV</a>
+                <a class="btn btn-primary btn-csv" href="{{ url_for('export_report_csv', report_type='faculty_load_detailed', sel_dept=selected_dept, sel_sem=selected_sem) }}">Download Detailed Load CSV</a>
+            </div>
+        {% endif %}
     </div>
-    {% else %}
-        <h1>You should go through show timetable as there is no timetable of a sem with year selected</h1>
-    {% endif %}
 
+    <div class="filter-card">
+        <form action="/all_faculty_info" method="GET" class="report-filter-form">
+            <div class="filter-field">
+                <label class="form-label">Semester</label>
+                <select name="sel_sem" class="form-select">
+                    {% for year_sem, year, sem in semesters %}
+                        <option value="{{ year_sem }}" {% if year_sem == selected_sem %}selected{% endif %}>{{ year }} ({{ sem }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="form-label">Department</label>
+                <select name="sel_dept" class="form-select">
+                    <option value="ALL" {% if selected_dept == "ALL" %}selected{% endif %}>All Departments (College)</option>
+                    {% for department in department_res %}
+                        <option value="{{ department }}" {% if department == selected_dept %}selected{% endif %}>{{ department }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Apply Filter</button>
+            </div>
+        </form>
+    </div>
+
+    {% if timetable %}
+        <div class="report-card">
+            <h5>Faculty Load Summary</h5>
+            <div class="report-table-wrap" id="time-table">
+                <table class="report-table" id="time-table-shown">
+                    {{ timetable | safe }}
+                </table>
+            </div>
+        </div>
+
+        <div class="report-card">
+            <h5>Detailed Department-wise Load Allocation</h5>
+            <div class="report-table-wrap">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Sr.no</th>
+                            <th>Faculty Initial</th>
+                            <th>Course Name</th>
+                            <th>Year</th>
+                            <th>Division</th>
+                            <th>Batch</th>
+                            <th>Type</th>
+                            <th>Hours/Week</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if detailed_rows %}
+                            {% for row in detailed_rows %}
+                            <tr>
+                                <td>{{ row.sr_no }}</td>
+                                <td><strong>{{ row.facinit }}</strong></td>
+                                <td style="text-align: left;">{{ row.course_name }}</td>
+                                <td>{{ row.year }}</td>
+                                <td>{{ row.division }}</td>
+                                <td>{{ row.batch }}</td>
+                                <td><span class="badge-slot">{{ row.type }}</span></td>
+                                <td><strong>{{ row.hours }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="8" class="text-muted">No load assigned yet for this department/semester.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="report-card">
+            <p class="mb-0 text-muted">No timetable found. Please create a semester timetable from Home first.</p>
+        </div>
+    {% endif %}
+</div>
 {% endblock content %}

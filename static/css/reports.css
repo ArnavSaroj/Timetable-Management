@@ -1,0 +1,316 @@
+/* Scoped styles for new report & search pages + safe navbar dropdown.
+   Intentionally avoids altering existing .timetable, body, or form layouts elsewhere. */
+
+/* Pure-CSS dropdown for Reports & Search in navbar (no Bootstrap JS required) */
+.navbar .navbar-nav {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.navbar .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.navbar .nav-link img {
+    margin-bottom: 0 !important;
+    padding-right: 0 !important;
+}
+
+.nav-reports-dropdown {
+    position: relative;
+}
+
+.nav-reports-dropdown .nav-reports-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 190px;
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+    padding: 0.35rem 0;
+    z-index: 1050;
+    list-style: none;
+    margin: 0;
+}
+
+.nav-reports-dropdown:hover .nav-reports-menu,
+.nav-reports-dropdown:focus-within .nav-reports-menu {
+    display: block;
+}
+
+.nav-reports-menu li a {
+    display: block;
+    padding: 0.45rem 0.9rem;
+    color: #212529;
+    text-decoration: none;
+    font-size: 0.92rem;
+    white-space: nowrap;
+}
+
+.nav-reports-menu li a:hover {
+    background-color: #f1f5f9;
+    color: #0d6efd;
+}
+
+/* Override assign_slots.css .btn { color: white; } on outlined logout button */
+.app-logout-btn {
+    color: #495057 !important;
+    background-color: #ffffff !important;
+    border: 1px solid #6c757d !important;
+    margin: 0 !important;
+    padding: 0.25rem 0.65rem !important;
+}
+
+.app-logout-btn:hover {
+    color: #ffffff !important;
+    background-color: #6c757d !important;
+}
+
+/* Scoped Report & Custom Search pages */
+.report-page {
+    max-width: 1260px;
+    margin: 1.5rem auto 3rem;
+    padding: 0 1rem;
+}
+
+.report-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.report-header h3 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.report-subtitle {
+    color: #6b7280;
+    font-size: 0.9rem;
+    margin: 0.2rem 0 0;
+}
+
+.filter-card {
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    margin-bottom: 1.25rem;
+}
+
+/* Override assign_slots.css global form { flex-direction: column } & margin-bottom */
+.filter-card form.report-filter-form {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: flex-end !important;
+    gap: 1rem;
+}
+
+.filter-card .filter-field {
+    flex: 1 1 170px;
+    min-width: 150px;
+}
+
+.filter-card .filter-field-wide {
+    flex: 2 1 260px;
+    min-width: 220px;
+}
+
+.filter-card .form-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.3rem;
+}
+
+.filter-card select,
+.filter-card input[type="text"] {
+    margin-bottom: 0 !important;
+    width: 100%;
+}
+
+.filter-card .filter-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.filter-card button[type="submit"],
+.filter-card button[type="submit"]:hover {
+    margin: 0 !important;
+    padding: 0.48rem 1rem !important;
+    border-radius: 5px !important;
+    color: #ffffff !important;
+}
+
+.report-card {
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 1.15rem 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    margin-bottom: 1.5rem;
+}
+
+.report-card h5 {
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 0.85rem;
+}
+
+.report-table-wrap {
+    overflow-x: auto;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+}
+
+.report-table th,
+.report-table td {
+    border: 1px solid #cbd5e1;
+    padding: 0.55rem 0.65rem;
+    font-size: 0.88rem;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.report-table thead th {
+    background-color: #f1f5f9;
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.report-table tbody tr:nth-child(even) {
+    background-color: #f8fafc;
+}
+
+.report-table td.timeslot {
+    font-weight: 600;
+    background-color: #f8fafc;
+    white-space: nowrap;
+}
+
+.report-table td.lunch {
+    background-color: #fef3c7;
+    color: #92400e;
+    font-weight: 600;
+}
+
+.btn-csv {
+    color: #ffffff !important;
+    padding: 0.45rem 0.95rem;
+    border-radius: 5px;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.badge-kind {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.badge-faculty {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.badge-room {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.badge-lab {
+    background-color: #f3e8ff;
+    color: #6b21a8;
+}
+
+.badge-slot {
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 0.15rem 0.45rem;
+    font-family: monospace;
+    font-size: 0.82rem;
+}
+
+.showtime-toolbar {
+    background: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    padding: 0.65rem 1rem;
+}
+
+.showtime-toolbar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem 0.9rem;
+    width: 100%;
+}
+
+.showtime-toolbar form {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.4rem;
+    margin: 0 !important;
+}
+
+.showtime-toolbar label {
+    margin: 0 !important;
+    width: auto !important;
+    font-weight: 600;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.showtime-toolbar select.form-select {
+    margin: 0 !important;
+    width: auto !important;
+    min-width: 120px;
+    padding: 0.32rem 2rem 0.32rem 0.65rem !important;
+    font-size: 0.875rem;
+}
+
+.showtime-toolbar select[name="sel_class"] {
+    min-width: 170px;
+}
+
+.showtime-toolbar button,
+.showtime-toolbar button:hover {
+    margin: 0 !important;
+    padding: 0.35rem 0.75rem !important;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    border-radius: 5px;
+    background-color: #337ab7;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+}
+
+.showtime-toolbar button:hover {
+    background-color: #2563eb;
+}

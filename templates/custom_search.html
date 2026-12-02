@@ -1,0 +1,128 @@
+{% extends "index.html" %}
+
+{% block content %}
+<div class="report-page">
+    <div class="report-header">
+        <div>
+            <h3>Customised Free-Slot Search</h3>
+            <p class="report-subtitle">Find available faculty, rooms, or labs across a department or the entire college.</p>
+        </div>
+        {% if selected_sem %}
+            <a class="btn btn-success btn-csv" href="{{ url_for('export_report_csv', report_type='custom_search', sel_sem=selected_sem, sel_dept=selected_dept, resource_type=selected_type, day=selected_day, time_slot=selected_time, duration=selected_duration, q=query_text) }}">Download CSV</a>
+        {% endif %}
+    </div>
+
+    <div class="filter-card">
+        <form action="/custom_search" method="GET" class="report-filter-form">
+            <div class="filter-field">
+                <label class="form-label">Semester</label>
+                <select name="sel_sem" class="form-select">
+                    {% for year_sem, year, sem in semesters %}
+                        <option value="{{ year_sem }}" {% if year_sem == selected_sem %}selected{% endif %}>{{ year }} ({{ sem }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="form-label">Scope / Dept</label>
+                <select name="sel_dept" class="form-select">
+                    <option value="ALL" {% if selected_dept == "ALL" %}selected{% endif %}>Whole College (ALL)</option>
+                    {% for department in department_res %}
+                        <option value="{{ department }}" {% if department == selected_dept %}selected{% endif %}>{{ department }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="form-label">Resource Type</label>
+                <select name="resource_type" class="form-select">
+                    <option value="ALL" {% if selected_type == "ALL" %}selected{% endif %}>All Resources</option>
+                    <option value="faculty" {% if selected_type == "faculty" %}selected{% endif %}>Free Faculty</option>
+                    <option value="room" {% if selected_type == "room" %}selected{% endif %}>Free Rooms</option>
+                    <option value="lab" {% if selected_type == "lab" %}selected{% endif %}>Free Labs</option>
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="form-label">Day</label>
+                <select name="day" class="form-select">
+                    <option value="ALL" {% if selected_day == "ALL" %}selected{% endif %}>Any Day</option>
+                    {% for d in days %}
+                        <option value="{{ d }}" {% if d == selected_day %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="form-label">Start Time</label>
+                <select name="time_slot" class="form-select">
+                    <option value="ALL" {% if selected_time == "ALL" %}selected{% endif %}>Any Time</option>
+                    {% for t in time_slots %}
+                        <option value="{{ t }}" {% if t == selected_time %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="form-label">Duration</label>
+                <select name="duration" class="form-select">
+                    <option value="1" {% if selected_duration == "1" %}selected{% endif %}>1 Hour</option>
+                    <option value="2" {% if selected_duration == "2" %}selected{% endif %}>2 Hours (Lab)</option>
+                    <option value="3" {% if selected_duration == "3" %}selected{% endif %}>3 Hours</option>
+                </select>
+            </div>
+            <div class="filter-field-wide">
+                <label class="form-label">Keyword (Name / Initial / Room No)</label>
+                <input type="text" name="q" class="form-control" value="{{ query_text }}" placeholder="e.g. VKS, L-3, B-201">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Search Free Slots</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="report-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Search Results</h5>
+            <span class="badge text-bg-secondary">{{ results | length }} matching slots</span>
+        </div>
+        <div class="report-table-wrap">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Sr.no</th>
+                        <th>Resource</th>
+                        <th>Details</th>
+                        <th>Type</th>
+                        <th>Department</th>
+                        <th>Day</th>
+                        <th>Time Slot</th>
+                        <th>Slot Code</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if results %}
+                        {% for item in results %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><strong>{{ item.resource }}</strong></td>
+                            <td style="text-align: left;">{{ item.detail }}</td>
+                            <td>
+                                {% if item.type == "Faculty" %}
+                                    <span class="badge-kind badge-faculty">Faculty</span>
+                                {% elif item.type == "Lab" %}
+                                    <span class="badge-kind badge-lab">Lab</span>
+                                {% else %}
+                                    <span class="badge-kind badge-room">Room</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.department }}</td>
+                            <td>{{ item.day }}</td>
+                            <td>{{ item.time_range }}</td>
+                            <td><span class="badge-slot">{{ item.slot_codes }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td colspan="8" class="text-muted">No matching free slots found for the selected filters.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock content %}

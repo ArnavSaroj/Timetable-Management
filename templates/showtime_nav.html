@@ -1,60 +1,41 @@
 {% extends "index.html" %}
 
 {% block content %}
-<nav class="navbar navbar-expand-lg bg-body-tertiary" style="height: 5% !important; padding-top: 1%; padding-bottom: 1.5%;">
-    <div class="container-fluid">
-        <div class="showtime-links">
-            <ul>
-                <li class="nav-item">
-                    <a class="nav-link" aria-current="page" href="/free_faculty">Free Faculty</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" aria-current="page" href="/free_room">Free Room</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" aria-current="page" href="/all_faculty_info">All Faculty Info</a>
-                </li>
-            </ul>
-        </div>
+<nav class="showtime-toolbar">
+    <div class="showtime-toolbar-inner">
         <form action="/show_timetable" method="POST">
-            <div class="form-group d-flex align-items-center form-group-1">
-                <label>Select Class:</label>
-                <select name="sel_class" class="form-select" aria-label="Default select example" style="width: 205px !important;">
-                    <option selected disabled>Class</option>
-                    {% for class in class_res %}
-                        <option value="{{ class[0]+' '+class[1] }}">{{ class[0]+' '+class[1] }}</option>
-                    {% endfor %}
-                </select>
-                <button type="submit" name="button_submit" value="view" style="margin-top: 30px;">View</button>
-                <button type="submit" name="button_submit" value="edit" style="margin-left: 5px;margin-top: 30px;">Edit </button>
-                <button type="submit" name="button_submit" value="swap" style="margin-left: 5px;margin-top: 30px;width: 125px;">Swap Slots</button>
-            </div>
+            <label>Select Class:</label>
+            <select name="sel_class" class="form-select" aria-label="Select Class">
+                <option selected disabled>Class</option>
+                {% for class in class_res %}
+                    <option value="{{ class[0]+' '+class[1] }}">{{ class[0]+' '+class[1] }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" name="button_submit" value="view">View</button>
+            <button type="submit" name="button_submit" value="edit">Edit</button>
+            <button type="submit" name="button_submit" value="swap">Swap Slots</button>
         </form>
         <form action="/show_timetable" method="POST">
-            <div class="form-group d-flex align-items-center form-group-1">
-                <label>Select Room:</label>
-                <select name="sel_room" class="form-select" aria-label="Default select example" onchange="showColor(this)">
-                    <option selected disabled>Room</option>
-                    {% for room in room_res %}
-                        <option value="{{ room[0] }}">{{ room[0] }}</option>
-                    {% endfor %}
-                </select>
-                <button type="submit">Submit</button>
-            </div>
+            <label>Select Room:</label>
+            <select name="sel_room" class="form-select" aria-label="Select Room" onchange="showColor(this)">
+                <option selected disabled>Room</option>
+                {% for room in room_res %}
+                    <option value="{{ room[0] }}">{{ room[0] }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Submit</button>
         </form>
         <form action="/show_timetable" method="POST">
-            <div class="form-group d-flex align-items-center form-group-1">
-                <label>Select Faculty:</label>
-                <select name="sel_fac" class="form-select" aria-label="Default select example" onchange="showColor(this)">
-                    <option selected disabled>Faculty</option>
-                    {% for faculty in fac_res %}
-                        <option value="{{ faculty[0] }}">{{ faculty[0] }}</option>
-                    {% endfor %}
-                </select>
-                <button type="submit">Submit</button>
-            </div>
+            <label>Select Faculty:</label>
+            <select name="sel_fac" class="form-select" aria-label="Select Faculty" onchange="showColor(this)">
+                <option selected disabled>Faculty</option>
+                {% for faculty in fac_res %}
+                    <option value="{{ faculty[0] }}">{{ faculty[0] }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Submit</button>
         </form>
-        <button onclick="printDiv()" type="submit">Download PDF</button>
+        <button onclick="printDiv()" type="button">Download PDF</button>
     </div>
 </nav>
 {% block timeshow %}

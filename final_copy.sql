@@ -138,6 +138,7 @@ CREATE TABLE `rooms` (
   `roomdes` varchar(500) NOT NULL,
   `roomdep` varchar(500) NOT NULL,
   `roomshdep` varchar(500) DEFAULT NULL,
+  `room_type` varchar(20) NOT NULL DEFAULT 'Room',
   PRIMARY KEY (`roomid`),
   UNIQUE KEY `roomid` (`roomid`),
   UNIQUE KEY `roomno` (`roomno`)
@@ -150,6 +151,8 @@ CREATE TABLE `rooms` (
 
 LOCK TABLES `rooms` WRITE;
 /*!40000 ALTER TABLE `rooms` DISABLE KEYS */;
+/*!40000 ALTER TABLE `rooms` ENABLE KEYS */;
+UNLOCK TABLES;
 
 --
 -- Table structure for table `subjects`
